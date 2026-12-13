@@ -184,6 +184,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          # The workflow-scoped GITHUB_TOKEN cannot update .github/workflows.
+          # Leave workflow-file changes for the connected GitHub app after source publish.
+          git reset -q .github/workflows
           git commit -m "Publish complete PHANTOM CYBER DEFENSE source"
           git push https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git HEAD:main
           echo "Published source commit: $(git rev-parse HEAD)"
