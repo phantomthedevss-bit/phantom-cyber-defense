@@ -49,6 +49,7 @@ export default function HomePage() {
   const [mobileNav, setMobileNav] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteIndex, setPaletteIndex] = useState(0);
   const [toolSearch, setToolSearch] = useState("");
   const [clock, setClock] = useState("");
   const [health, setHealth] = useState<Health | null>(null);
@@ -167,7 +168,7 @@ export default function HomePage() {
           <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={20}/></button>
           <div className="breadcrumb"><span>PHANTOM</span><ChevronRight size={14}/><b>{section.toUpperCase()}</b></div>
           <div className="topbar-actions">
-            <button className="global-search" onClick={() => { setPaletteOpen(true); setPaletteQuery(""); }} aria-label="Open command palette">
+            <button className="global-search" onClick={() => { setPaletteOpen(true); setPaletteQuery(""); setPaletteIndex(0); }} aria-label="Open command palette">
               <Search size={15}/><span>Search anything...</span><kbd>⌘ K</kbd>
             </button>
             <div className="system-clock"><span className="live-dot"/>{healthState === "offline" ? "STATUS UNKNOWN" : "SYSTEM ONLINE"}<i/>{clock}</div>
@@ -254,11 +255,15 @@ export default function HomePage() {
       </section>
 
       {paletteOpen && <div className="command-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
-        <section className="command-palette" role="dialog" aria-modal="true" aria-label="Command palette">
-          <div className="command-search-row"><Search size={18}/><input autoFocus value={paletteQuery} onChange={(event) => setPaletteQuery(event.target.value)} placeholder="Search pages and defensive tools..." aria-label="Search pages and tools"/><kbd>ESC</kbd></div>
+        <section className="command-palette" role="dialog" aria-modal="true" aria-label="Command palette" onKeyDown={(event) => {
+          if (event.key === "ArrowDown") { event.preventDefault(); setPaletteIndex((index) => visibleCommands.length ? (index + 1) % visibleCommands.length : 0); }
+          if (event.key === "ArrowUp") { event.preventDefault(); setPaletteIndex((index) => visibleCommands.length ? (index - 1 + visibleCommands.length) % visibleCommands.length : 0); }
+          if (event.key === "Enter" && visibleCommands[paletteIndex]) { event.preventDefault(); runCommand(visibleCommands[paletteIndex]); }
+        }}>
+          <div className="command-search-row"><Search size={18}/><input autoFocus value={paletteQuery} onChange={(event) => { setPaletteQuery(event.target.value); setPaletteIndex(0); }} placeholder="Search pages and defensive tools..." aria-label="Search pages and tools"/><kbd>ESC</kbd></div>
           <div className="command-hint">NAVIGATE WORKSPACE <span>{visibleCommands.length} RESULTS</span></div>
           <div className="command-results">
-            {visibleCommands.map((item) => <button key={item.action + item.value} onClick={() => runCommand(item)}><span className="command-result-icon">{item.action === "section" ? <Command size={16}/> : <Zap size={16}/>}</span><span><b>{item.label}</b><small>{item.detail}</small></span><ChevronRight size={15}/></button>)}
+            {visibleCommands.map((item) => <button key={item.action + item.value} className={visibleCommands.indexOf(item) === paletteIndex ? "command-active" : ""} onMouseEnter={() => setPaletteIndex(visibleCommands.indexOf(item))} onClick={() => runCommand(item)}><span className="command-result-icon">{item.action === "section" ? <Command size={16}/> : <Zap size={16}/>}</span><span><b>{item.label}</b><small>{item.detail}</small></span><ChevronRight size={15}/></button>)}
             {visibleCommands.length === 0 && <div className="command-empty">No matching pages or tools. Try “DNS”, “CVE”, or “Casebook”.</div>}
           </div>
           <div className="command-footer"><span><Keyboard size={13}/> QUICK ACCESS</span><span><kbd>↑</kbd><kbd>↓</kbd> Browse <kbd>↵</kbd> Open <kbd>ESC</kbd> Close</span></div>
