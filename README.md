@@ -51,12 +51,21 @@ Open `http://localhost:3000`.
 | Variable | Required | Description |
 |---|---|---|
 | `GEMINI_API_KEY` | No | Enables the AI analyst. Keep it server-side only. |
-| `GEMINI_MODEL` | No | Gemini model name. Choose a currently enabled model in your Google AI project. |
+| `GEMINI_MODEL` | No | Gemini model name. Defaults to `gemini-3.8-flash`; choose a currently enabled model in your Google AI project. |
 | `NEXT_PUBLIC_SUPABASE_URL` | No | Supabase project URL. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Supabase publishable/anon key. Safe to expose only when RLS is configured. |
 | `SUPABASE_SERVICE_ROLE_KEY` | No | Server-only elevated key. Never prefix with `NEXT_PUBLIC_`; not used by the browser app. |
 | `OWNER_USER_ID` | No | Reserved for a future owner-only server administration module. No admin UI is exposed in this release. |
-| `APP_CRON_SECRET` | No | Reserved for future scheduled-worker authentication. |
+
+## Publish this folder to GitHub (Windows)
+
+The repository is expected to be empty on first publish. Extract this ZIP, open PowerShell in the `phantom-cyber-defense` folder, and run:
+
+```powershell
+ powershell -ExecutionPolicy Bypass -File .\publish-to-github.ps1
+```
+
+The script uses your local Git installation and Git Credential Manager sign-in. It never asks for or stores a personal access token. `.env.local` and other secrets are excluded by `.gitignore`.
 
 ## Deploy to Vercel
 
@@ -66,7 +75,7 @@ Open `http://localhost:3000`.
 4. Deploy and verify `/api/status`, DNS Explorer and CVE Search.
 5. Set a custom domain only after the deployment has been checked.
 
-`vercel.json` selects the Next.js framework and the project build/install commands. Vercel does not provide a persistent Linux host, unrestricted shell, or reliable long-running worker. The isolated Linux lab and scheduled monitoring worker must be deployed as separate services with network isolation, quotas and session controls.
+Vercel does not provide a persistent Linux host, unrestricted shell, or reliable long-running worker. The isolated Linux lab and scheduled monitoring worker must be deployed as separate services with network isolation, quotas and session controls.
 
 ## Supabase database (optional)
 
@@ -89,8 +98,6 @@ The initial SQL migration is in `supabase/migrations/0001_initial.sql`. Apply it
 This release establishes the working foundation and core defensive utilities. It does **not** claim that every module in the master specification is complete. Production authentication screens, Supabase-backed case management, verified asset ownership, PDF reports, scheduled monitoring workers, full MITRE dataset synchronisation, VirusTotal/AbuseIPDB integrations, forensic evidence vaults, owner administration and the isolated Linux lab require additional implementation and/or service credentials. Active target checks are not enabled until scope verification and SSRF-safe isolated infrastructure exist.
 
 ## Quality checks
-
-GitHub Actions runs the following checks on pushes and pull requests to `main`:
 
 ```bash
 npm run typecheck
