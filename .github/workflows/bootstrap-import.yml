@@ -60,7 +60,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/phantom-expanded
           unzip -q /tmp/phantom-release.zip -d /tmp/phantom-expanded
-          cp -a /tmp/phantom-expanded/phantom-cyber-defense/. .
+          cp -a /tmp/phantom-expanded/. .
           test -f package.json
           test -f README.md
           test -f .env.example
