@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AlertCircle, ArrowRight, Braces, ChevronDown, Copy, FileSearch, Fingerprint, Globe2, Hash, KeyRound, Loader2, LockKeyhole, Network, Search, ShieldCheck, Sparkles, X } from "lucide-react";
 
 type ToolId = "dns"|"ip"|"cve"|"mitre"|"hash"|"codec"|"jwt"|"headers"|"ioc"|"logs"|"json"|"regex"|"password"|"file"|"ai";
@@ -22,7 +22,8 @@ const tools:{id:ToolId;name:string;category:string;description:string;tag:string
 ];
 const categoryIcons:Record<string,string>={"Recon & OSINT":"01","Threat intelligence":"02","Web defence":"03","Crypto & utilities":"04","Defensive analysis":"05","Forensics":"06","Analysis assistant":"07"};
 export default function ToolsWorkspace({initialSearch=""}:{initialSearch?:string}){
- const [active,setActive]=useState<ToolId>("dns"); const [filter,setFilter]=useState(initialSearch); const [mobileCatalog,setMobileCatalog]=useState(false);
+ const [active,setActive]=useState<ToolId>(()=>tools.find(t=>t.name.toLowerCase().includes(initialSearch.toLowerCase()))?.id||"dns"); const [filter,setFilter]=useState(initialSearch); const [mobileCatalog,setMobileCatalog]=useState(false);
+ useEffect(()=>{setFilter(initialSearch);const match=tools.find(t=>t.name.toLowerCase().includes(initialSearch.toLowerCase()));if(match)setActive(match.id)},[initialSearch]);
  const filtered=useMemo(()=>tools.filter(t=>(t.name+" "+t.category+" "+t.description).toLowerCase().includes(filter.toLowerCase())),[filter]);
  const groups=[...new Set(filtered.map(t=>t.category))]; const selected=tools.find(t=>t.id===active)!;
  return <div className="tool-page"><div className="page-title-row"><div><div className="eyebrow">PHANTOM TOOLKIT / DEFENSIVE UTILITIES</div><h1>Security <span>toolbox.</span></h1><p className="page-intro">Real lookups where supported. Local analysis where privacy matters. No pretend scan results.</p></div><span className="scope-chip"><ShieldCheck size={14}/> SAFE MODE ENABLED</span></div>
