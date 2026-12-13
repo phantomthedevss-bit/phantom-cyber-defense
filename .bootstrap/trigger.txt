@@ -1,1 +1,1 @@
-Start the validated source import workflow.
+Start corrected root-level source extraction.
