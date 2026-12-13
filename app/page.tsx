@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, ArrowRight, ArrowUpRight, BookOpen, Bug, Check, ChevronRight,
+  ArrowRight, ArrowUpRight, BookOpen, Bug, ChevronRight,
   ClipboardList, Command, Globe2, Hash, Home, Keyboard, LockKeyhole, Menu,
   Network, Search, Shield, ShieldCheck, Siren, Sparkles, Terminal, X, Zap,
 } from "lucide-react";
