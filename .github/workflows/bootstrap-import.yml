@@ -74,7 +74,22 @@ jobs:
         run: |
           set -euo pipefail
           sed -i 's/import { ChevronDown, ShieldCheck } from "lucide-react";/import { BookOpen, ChevronDown, ShieldCheck } from "lucide-react";/' components/LearningLab.tsx
-          sed -i 's|eslint-config-next/core-web-vitals"|eslint-config-next/core-web-vitals.js"|; s|eslint-config-next/typescript"|eslint-config-next/typescript.js"|' eslint.config.mjs
+          cat > eslint.config.mjs <<'ESLINT'
+          import { FlatCompat } from "@eslint/eslintrc";
+          import { dirname } from "node:path";
+          import { fileURLToPath } from "node:url";
+
+          const compat = new FlatCompat({
+            baseDirectory: dirname(fileURLToPath(import.meta.url)),
+          });
+
+          export default [
+            ...compat.extends("next/core-web-vitals", "next/typescript"),
+            {
+              ignores: [".next/**", "out/**", "build/**", "next-env.d.ts"],
+            },
+          ];
+          ESLINT
           cat > middleware.ts <<'TS'
           import { createServerClient } from "@supabase/ssr";
           import { NextResponse, type NextRequest } from "next/server";
