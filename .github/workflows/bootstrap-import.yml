@@ -31,7 +31,7 @@ jobs:
           archive = "/tmp/phantom-release.zip"
           with zipfile.ZipFile(archive) as z:
               names = z.namelist()
-              prefix = "phantom-cyber-defense/"
+              prefix = ""
               if not names or any(not n.startswith(prefix) for n in names):
                   raise SystemExit("Unexpected archive root")
               if prefix + ".env.example" not in names:
