@@ -1,0 +1,114 @@
+name: Bootstrap source import
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".bootstrap/**"
+      - ".github/workflows/bootstrap-import.yml"
+permissions:
+  contents: write
+jobs:
+  import-build-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Reconstruct and validate release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d .bootstrap
+          cat .bootstrap/bundle-*.b64 > /tmp/phantom-release.zip.b64
+          test "$(wc -c < /tmp/phantom-release.zip.b64 | tr -d ' ')" = "63328"
+          base64 --decode /tmp/phantom-release.zip.b64 > /tmp/phantom-release.zip
+          unzip -t /tmp/phantom-release.zip
+          python - <<'PY'
+          import zipfile
+          archive = "/tmp/phantom-release.zip"
+          with zipfile.ZipFile(archive) as z:
+              names = z.namelist()
+              prefix = "phantom-cyber-defense/"
+              if not names or any(not n.startswith(prefix) for n in names):
+                  raise SystemExit("Unexpected archive root")
+              if prefix + ".env.example" not in names:
+                  raise SystemExit("Missing .env.example")
+              if prefix + "package.json" not in names or prefix + "README.md" not in names:
+                  raise SystemExit("Missing required project files")
+              forbidden = []
+              for name in names:
+                  normalized = name.replace("\\", "/")
+                  parts = normalized.split("/")
+                  if ".." in parts or normalized.startswith("/"):
+                      forbidden.append(name)
+                  if "node_modules" in parts or ".next" in parts or ".vercel" in parts:
+                      forbidden.append(name)
+                  leaf = parts[-1]
+                  if leaf.startswith(".env") and leaf != ".env.example":
+                      forbidden.append(name)
+              if forbidden:
+                  raise SystemExit("Unsafe or excluded files found: " + repr(forbidden))
+              print(f"Archive integrity OK: {len(names)} entries")
+          PY
+
+      - name: Expand project source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/phantom-expanded
+          unzip -q /tmp/phantom-release.zip -d /tmp/phantom-expanded
+          cp -a /tmp/phantom-expanded/phantom-cyber-defense/. .
+          test -f package.json
+          test -f README.md
+          test -f .env.example
+          test -f vercel.json
+          test ! -e .env
+          test ! -d node_modules
+          test ! -d .next
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Verify secret exclusions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .env.example
+          if find . -type f \( -name ".env" -o -name ".env.*" \) ! -name ".env.example" ! -path "./node_modules/*" ! -path "./.next/*" | grep -q .; then
+            echo "Unexpected environment file found"
+            exit 1
+          fi
+          if grep -RIEl 'AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.git .; then
+            echo "Potential credential found"
+            exit 1
+          fi
+
+      - name: Publish clean source tree to main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf .bootstrap
+          rm -f .github/workflows/bootstrap-import.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish complete PHANTOM CYBER DEFENSE source"
+          git push https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git HEAD:main
+          echo "Published source commit: $(git rev-parse HEAD)"
